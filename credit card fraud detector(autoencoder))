@@ -1,0 +1,68 @@
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+!kaggle datasets download -d iabhishekofficial/creditcard-fraud-detection
+!unzip "/content/creditcard-fraud-detection.zip"
+
+data = pd.read_csv("/content/transactions.csv")
+df = pd.DataFrame(data)
+df.drop("Lat",axis =1, inplace=True)
+df.drop("Long",axis =1, inplace=True)
+df.drop("credit_card",axis =1, inplace=True)
+df.drop("date",axis =1, inplace=True)
+dff = df.head(20000)
+
+result = []
+for t in dff['transaction_dollar_amount'].values:
+  if t < 800.55:
+    result.append(t)
+
+dataframe = pd.DataFrame(result)
+dataframe.rename(columns = {0:'transactions'}, inplace = True)
+
+from sklearn.model_selection import train_test_split
+x = dataframe["transactions"]
+y = dataframe["transactions"] > 300
+x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.3)
+
+
+rt = pd.DataFrame(x_test
+             )
+rt.reset_index(drop=True, inplace=True)
+rt
+
+
+from tensorflow.keras.layers import Input, Dense
+from tensorflow.keras.models import Model
+
+# Encoder
+encoder_input = Input(shape=(1,))
+x = Dense(8, activation="relu")(encoder_input)
+x = Dense(4, activation="relu")(x)
+encoded_representation = Dense(2, activation="relu")(x) 
+encoder = Model(encoder_input, encoded_representation)
+
+# Decoder
+decoder_input = Input(shape=(2,))
+x = Dense(2, activation="relu")(decoder_input)
+x = Dense(4, activation="relu")(x)
+x = Dense(8, activation="relu")(x)
+decoded_output = Dense(1, activation="sigmoid")(x)
+decoder = Model(decoder_input, decoded_output)
+
+# Autoencoder
+autoencoder_input = Input(shape=(1,))
+encoded_representation = encoder(autoencoder_input)
+decoded_output = decoder(encoded_representation)
+autoencoder = Model(autoencoder_input, decoded_output)
+
+autoencoder.compile(optimizer='adam', loss='BinaryCrossentropy', metrics="accuracy")
+
+autoencoder.fit(x_train, y_train, epochs=10, batch_size=32, validation_data=(rt, y_test))
+
+autoencoder.summary()
+
+autoencoder.predict(rt)[4437]
+#Model Done without any issue but due to lack of anomaly samples, the prediction is in low values but relative to non-anomalies is correct
